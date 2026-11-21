@@ -4,4 +4,3 @@ venv/
 __pycache__/
 chroma_db/
 *.db
-tai_lieu_du_an/
