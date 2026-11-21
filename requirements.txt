@@ -1,0 +1,13 @@
+langchain # Xử lý dữ liệu
+langchain-classic # Xử lý dữ liệu
+langchain-community # Xử lý dữ liệu
+langchain-openai # Xử lý dữ liệu
+langchain-chroma # Xử lý dữ liệu
+langgraph-checkpoint-sqlite # Xử lý dữ liệu
+chromadb # Lưu trữ và tìm kiếm dữ liệu
+pypdf # Đọc file PDF
+python-telegram-bot
+python-dotenv # Lưu trữ các biến môi trường
+fastapi # Kết nối Webhook với Facebook Messenger
+uvicorn # Kết nối Webhook với Facebook Messenger
+httpx # Kết nối Webhook với Facebook Messenger
