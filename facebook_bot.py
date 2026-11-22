@@ -28,13 +28,16 @@ async def notify_admin_via_telegram(platform: str, user_id: str, phone: str, raw
         await client.post(url, json={"chat_id": ADMIN_CHAT_ID, "text": alert_text})
 
 async def send_fb_message(recipient_id: str, text: str):
-    url = f"https://facebook.com{FB_PAGE_TOKEN}"
+    url = "https://" + "graph.facebook.com" + "/v21.0/me/messages"
     payload = {
         "recipient": {"id": recipient_id},
         "message": {"text": text}
     }
-    async with httpx.AsyncClient() as client:
-        await client.post(url, json=payload)
+    async with httpx.AsyncClient(timeout=30.0, trust_env=False) as client:
+        res = await client.post(url, params={"access_token": FB_PAGE_TOKEN}, json=payload)
+        print("FB Response:", res.status_code, res.text)
+
+
 
 # Bước 1: Facebook gọi GET để xác minh Webhook khi bạn cài đặt trên Meta
 @app.get("/webhook")
