@@ -44,6 +44,11 @@ async def verify_webhook(request: Request):
         return Response(content=params.get("hub.challenge"), media_type="text/plain")
     return Response(content="Verification failed", status_code=403)
 
+@app.get("/")
+@app.head("/")
+def health_check():
+    return {"status": "ok", "message": "Bot BDS dang hoat dong 24/7"}
+
 # Bước 2: Facebook gọi POST mỗi khi có khách nhắn tin vào Fanpage
 @app.post("/webhook")
 async def handle_fb_webhook(request: Request):
