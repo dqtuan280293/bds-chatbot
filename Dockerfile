@@ -11,7 +11,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # Chạy file ingest.py ngay lúc build để nạp sẵn dữ liệu PDF vào thư mục chroma_db
-RUN python ingest.py
+
 
 RUN chmod +x start.sh
 CMD ["./start.sh"]
