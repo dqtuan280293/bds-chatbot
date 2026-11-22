@@ -11,3 +11,4 @@ python-dotenv # Lưu trữ các biến môi trường
 fastapi # Kết nối Webhook với Facebook Messenger
 uvicorn # Kết nối Webhook với Facebook Messenger
 httpx # Kết nối Webhook với Facebook Messenger
+SQLAlchemy # Lưu trữ dữ liệu
