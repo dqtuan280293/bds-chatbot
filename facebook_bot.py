@@ -1,19 +1,27 @@
 import os
+import re
 import httpx
 from fastapi import FastAPI, Request, Response
+from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
 from rag_chain import get_bds_bot_with_memory, extract_phone_number
 
 load_dotenv()
 app = FastAPI()
-bds_bot = get_bds_bot_with_memory()
 
+# Mở công khai thư mục hinh_anh để Facebook có thể tải ảnh gửi cho khách
+os.makedirs("hinh_anh", exist_ok=True)
+app.mount("/images", StaticFiles(directory="hinh_anh"), name="images")
+
+bds_bot = get_bds_bot_with_memory()
 FB_PAGE_TOKEN = os.getenv("FB_PAGE_ACCESS_TOKEN")
 FB_VERIFY_TOKEN = os.getenv("FB_VERIFY_TOKEN")
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
 ADMIN_CHAT_ID = os.getenv("ADMIN_TELEGRAM_ID")
+PUBLIC_URL = os.getenv("PUBLIC_URL", "").rstrip("/")
 
 async def notify_admin_via_telegram(platform: str, user_id: str, phone: str, raw_msg: str):
+    """Đẩy thông báo khách để lại SĐT trên Facebook về Telegram của Admin"""
     if not TELEGRAM_TOKEN or not ADMIN_CHAT_ID:
         return
     url = f"https://telegram.org{TELEGRAM_TOKEN}/sendMessage"
@@ -28,18 +36,26 @@ async def notify_admin_via_telegram(platform: str, user_id: str, phone: str, raw
         await client.post(url, json={"chat_id": ADMIN_CHAT_ID, "text": alert_text})
 
 async def send_fb_message(recipient_id: str, text: str):
-    url = "https://" + "graph.facebook.com" + "/v21.0/me/messages"
+    url = f"https://facebook.com{FB_PAGE_TOKEN}"
+    payload = {"recipient": {"id": recipient_id}, "message": {"text": text}}
+    async with httpx.AsyncClient() as client:
+        await client.post(url, json=payload)
+
+async def send_fb_image(recipient_id: str, image_url: str):
+    url = f"https://facebook.com{FB_PAGE_TOKEN}"
     payload = {
         "recipient": {"id": recipient_id},
-        "message": {"text": text}
+        "message": {
+            "attachment": {
+                "type": "image",
+                "payload": {"url": image_url, "is_reusable": True}
+            }
+        }
     }
-    async with httpx.AsyncClient(timeout=30.0, trust_env=False) as client:
-        res = await client.post(url, params={"access_token": FB_PAGE_TOKEN}, json=payload)
-        print("FB Response:", res.status_code, res.text)
+    async with httpx.AsyncClient() as client:
+        await client.post(url, json=payload)
 
-
-
-# Bước 1: Facebook gọi GET để xác minh Webhook khi bạn cài đặt trên Meta
+# API xác minh Webhook với Meta
 @app.get("/webhook")
 async def verify_webhook(request: Request):
     params = request.query_params
@@ -47,12 +63,7 @@ async def verify_webhook(request: Request):
         return Response(content=params.get("hub.challenge"), media_type="text/plain")
     return Response(content="Verification failed", status_code=403)
 
-@app.get("/")
-@app.head("/")
-def health_check():
-    return {"status": "ok", "message": "Bot BDS dang hoat dong 24/7"}
-
-# Bước 2: Facebook gọi POST mỗi khi có khách nhắn tin vào Fanpage
+# API nhận và trả lời tin nhắn từ khách hàng Facebook Messenger
 @app.post("/webhook")
 async def handle_fb_webhook(request: Request):
     body = await request.json()
@@ -63,17 +74,31 @@ async def handle_fb_webhook(request: Request):
                 message_text = messaging_event.get("message", {}).get("text")
 
                 if sender_id and message_text:
-                    # 1. Kiểm tra xem khách có để lại SĐT không
+                    # 1. Bắt SĐT báo về Telegram Admin
                     phone = extract_phone_number(message_text)
                     if phone:
                         await notify_admin_via_telegram("Facebook Messenger", sender_id, phone, message_text)
 
-                    # 2. Gọi AI trả lời kèm theo session_id riêng của từng khách
+                    # 2. Gọi AI xử lý câu hỏi kèm lịch sử hội thoại
                     response = bds_bot.invoke(
                         {"input": message_text},
                         config={"configurable": {"session_id": f"fb_{sender_id}"}}
                     )
-                    await send_fb_message(sender_id, response["answer"])
+                    raw_answer = response["answer"]
+
+                    # 3. Tách thẻ ảnh và xóa thẻ khỏi tin nhắn chữ
+                    image_files = re.findall(r'\[GUI_ANH:\s*([^\]]+)\]', raw_answer)
+                    clean_text = re.sub(r'\[GUI_ANH:\s*[^\]]+\]', '', raw_answer).strip()
+
+                    if clean_text:
+                        await send_fb_message(sender_id, clean_text)
+
+                    # Gửi hình ảnh thật qua Facebook API (tối đa 2 ảnh)
+                    if PUBLIC_URL:
+                        for img_name in image_files[:2]:
+                            img_path = os.path.join("hinh_anh", img_name.strip())
+                            if os.path.exists(img_path):
+                                await send_fb_image(sender_id, f"{PUBLIC_URL}/images/{img_name.strip()}")
 
     return {"status": "ok"}
 
