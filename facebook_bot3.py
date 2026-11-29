@@ -23,24 +23,23 @@ TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
 ADMIN_CHAT_ID = os.getenv("ADMIN_TELEGRAM_ID")
 PUBLIC_URL = os.getenv("PUBLIC_URL", "").rstrip("/")
 
+FB_GRAPH_URL = "https://" + "graph.facebook.com" + "/v21.0/me/messages"
+TG_API_URL = "https://" + "api.telegram.org" + f"/bot{TELEGRAM_TOKEN}/sendMessage"
 
 async def send_telegram_alert(alert_text: str):
     if not TELEGRAM_TOKEN or not ADMIN_CHAT_ID:
         return
-    url = f"https://telegram.org{TELEGRAM_TOKEN}/sendMessage"
     async with httpx.AsyncClient() as client:
-        await client.post(url, json={"chat_id": ADMIN_CHAT_ID, "text": alert_text})
+        await client.post(TG_API_URL, json={"chat_id": ADMIN_CHAT_ID, "text": alert_text})
 
 
 async def send_fb_message(recipient_id: str, text: str):
-    url = f"https://facebook.com{FB_PAGE_TOKEN}"
     payload = {"recipient": {"id": recipient_id}, "message": {"text": text}}
     async with httpx.AsyncClient() as client:
-        await client.post(url, json=payload)
+        await client.post(FB_GRAPH_URL, json=payload)
 
 
 async def send_fb_image(recipient_id: str, image_url: str):
-    url = f"https://facebook.com{FB_PAGE_TOKEN}"
     payload = {
         "recipient": {"id": recipient_id},
         "message": {
@@ -51,7 +50,7 @@ async def send_fb_image(recipient_id: str, image_url: str):
         }
     }
     async with httpx.AsyncClient() as client:
-        await client.post(url, json=payload)
+        await client.post(FB_GRAPH_URL, json=payload)
 
 
 @app.get("/webhook")

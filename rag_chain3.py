@@ -42,11 +42,12 @@ def save_lead_to_csv(platform: str, user_id: str, lead_info: str):
     csv_file = "danh_sach_khach_hang.csv"
     header = ["Thời gian", "Kênh", "ID Khách", "Tên khách", "Số điện thoại", "Khu vực quan tâm", "Nhu cầu chi tiết"]
 
+    # Tách chuỗi theo dấu '|' và lấy đúng từng phần tử, [1], [2], [3]
     parts = [p.strip() for p in lead_info.split("|")]
-    new_name = parts if len(parts) > 0 and parts != "Chưa cung cấp" else ""
-    new_phone = parts if len(parts) > 1 and parts != "Chưa cung cấp" else ""
-    new_area = parts if len(parts) > 2 and parts != "Chưa cung cấp" else ""
-    new_need = parts if len(parts) > 3 and parts != "Chưa cung cấp" else ""
+    new_name = parts[0] if len(parts) > 0 and parts[0] != "Chưa cung cấp" else ""
+    new_phone = parts[1] if len(parts) > 1 and parts[1] != "Chưa cung cấp" else ""
+    new_area = parts[2] if len(parts) > 2 and parts[2] != "Chưa cung cấp" else ""
+    new_need = parts[3] if len(parts) > 3 and parts[3] != "Chưa cung cấp" else ""
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     rows = []
@@ -67,22 +68,28 @@ def save_lead_to_csv(platform: str, user_id: str, lead_info: str):
     final_area = new_area or "Chưa cung cấp"
     final_need = new_need or "Chưa cung cấp"
 
+    # Đối chiếu đúng cột số 2 (ID Khách) và cập nhật từng cột tương ứng
     for row in rows:
-        if len(row) >= 7 and row == user_id:
+        if len(row) >= 7 and row[2] == user_id:
             found = True
-            final_name = new_name if new_name else row
-            final_phone = new_phone if new_phone else row
-            final_area = new_area if new_area else row
-            final_need = new_need if new_need else row
+            final_name = new_name if new_name else row[3]
+            final_phone = new_phone if new_phone else row[4]
+            final_area = new_area if new_area else row[5]
+            final_need = new_need if new_need else row[6]
 
-            if (final_name != row) or (final_phone != row) or (final_area != row) or (final_need != row):
+            if (
+                (final_name != row[3])
+                or (final_phone != row[4])
+                or (final_area != row[5])
+                or (final_need != row[6])
+            ):
                 is_meaningful_update = True
 
-            row = now
-            row = final_name
-            row = final_phone
-            row = final_area
-            row = final_need
+            row[0] = now
+            row[3] = final_name
+            row[4] = final_phone
+            row[5] = final_area
+            row[6] = final_need
             break
 
     if not found:
@@ -101,7 +108,6 @@ def save_lead_to_csv(platform: str, user_id: str, lead_info: str):
 
     summary_text = f"👤 Tên: {final_name}\n📞 SĐT/Zalo: {final_phone}\n📍 Khu vực: {final_area}\n📝 Nhu cầu: {final_need}"
     return summary_text, is_meaningful_update, found
-
 
 # --- TẦNG 1: CÔNG CỤ TRA CỨU KHO DỮ LIỆU NỘI BỘ ---
 embeddings = OpenAIEmbeddings(model="text-embedding-3-small")

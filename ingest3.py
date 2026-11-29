@@ -161,7 +161,7 @@ def ingest_multi_projects():
 
         for file_path in pdf_files:
             file_name = os.path.basename(file_path)
-            raw_prefix = os.path.splitext(file_name).replace(" ", "_")
+            raw_prefix = os.path.splitext(file_name)[0].replace(" ", "_")
             file_prefix = f"{project_folder_name}_{raw_prefix}"
             doc = pymupdf.open(file_path)
             print(f"  Doc file: {file_name} ({len(doc)} trang)...")
@@ -169,7 +169,7 @@ def ingest_multi_projects():
             hash_counts = {}
             for page_num in range(len(doc)):
                 for img in doc[page_num].get_images(full=True):
-                    xref = img
+                    xref = img[0]
                     base_image = doc.extract_image(xref)
                     img_hash = hashlib.md5(base_image["image"]).hexdigest()
                     hash_counts[img_hash] = hash_counts.get(img_hash, 0) + 1
@@ -184,7 +184,7 @@ def ingest_multi_projects():
                 saved_imgs_fallback = []
 
                 for img_index, img in enumerate(image_list):
-                    xref = img
+                    xref = img[0]
                     base_image = doc.extract_image(xref)
                     img_bytes = base_image["image"]
                     img_hash = hashlib.md5(img_bytes).hexdigest()

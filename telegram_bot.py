@@ -34,7 +34,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await context.bot.send_message(chat_id=ADMIN_CHAT_ID, text=alert_text)
 
     # 2. Gọi AI xử lý câu hỏi kèm lịch sử hội thoại
-    response = bds_bot.invoke(
+    response = await bds_bot.ainvoke(
         {"input": user_text},
         config={"configurable": {"session_id": f"tg_{chat_id}"}}
     )
